@@ -99,8 +99,8 @@ function startScreen(){
   $('ovbox').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{sel=b.dataset.n;const v=$('rc').value;draw();$('rc').value=v});
   $('rn').onclick=()=>{const v=$('rc').value;names=gen();sel=names[0];draw();$('rc').value=v};
   $('go').onclick=()=>{code=$('rc').value.trim().toUpperCase();if(code.length!==4){$('msg').textContent='Bitte den vierstelligen Raumcode eintragen.';return}
-   let t=null;try{const sv=JSON.parse(localStorage.getItem('vd-gruppe')||'{}');if(sv.code===code)t=sv.tok}catch(e){}
-   tok=t||('g'+Math.random().toString(36).slice(2,10));G.name=sel;try{localStorage.setItem('vd-gruppe',JSON.stringify({code,tok,name:sel}))}catch(e){}
+   let t=null;if(!Net.frame){try{const sv=JSON.parse(localStorage.getItem('vd-gruppe')||'{}');if(sv.code===code)t=sv.tok}catch(e){}}
+   tok=t||('g'+Math.random().toString(36).slice(2,10));G.name=sel;if(Net.frame)window.parent.postMessage({vdf:1,t:'name',name:sel},'*');else try{localStorage.setItem('vd-gruppe',JSON.stringify({code,tok,name:sel}))}catch(e){}
    $('msg').textContent='Verbinde …';verbinde()}};
  draw()}
 function verbinde(){
@@ -152,7 +152,7 @@ function urkunde(s,first){
  overlay(`<div class="urk"><h2>URKUNDE</h2><div>${first?'Gründung':'Beförderung'}</div><div class="nm"><b>${esc(G.name)}</b><br>${first?'eröffnet als':'ist jetzt'} <b>${S[s-1]}</b></div>
  <h3>Das ist jetzt neu</h3><ul>${u.neu.map(x=>`<li>${x}</li>`).join('')}</ul>${extra}
  <h3>Warum das für euren Verlag wichtig ist</h3><p class="w">${u.warum}</p>
- <p class="small">${s<=2?'Tipp: Im Ordner steht der passende Eintrag. ':'Hier gibt es keine Tipps mehr. '}Ein Fehler kostet eine Gegendarstellung: ${VD.SPERRE[s-1]} Sekunden Sperre und Punkteabzug.</p>
+ <p class="small">${s<=2?'Tipp: Im Ordner steht der passende Eintrag. ':'Hier gibt es keine Tipps mehr. '}Ein Fehler kostet eine Gegendarstellung: ${Net.turn?'Punkteabzug und ihr setzt eine Runde aus':VD.SPERRE[s-1]+' Sekunden Sperre und Punkteabzug'}.</p>
  ${G.schwelle?`<p class="small">Bis zur nächsten Beförderung: ${G.schwelle} richtige Entscheidungen.</p>`:'<p class="small">Das ist die höchste Stufe. Jetzt zählen Punkte und Ansehen.</p>'}
  <div class="row" style="justify-content:center"><button class="btn" id="ok">Los geht's</button></div></div>`);
  $('ok').onclick=()=>{$('ov').classList.remove('on');show()}}
@@ -166,8 +166,11 @@ function busy(){$('paper').style.opacity=.6;setTimeout(()=>{$('paper').style.opa
 function ergebnis(r){$('paper').style.opacity=1;
  if(r.ok){
   if(r.aufstieg){urkunde(r.aufstieg,false);return}
-  overlay(`<div class="stamp ok">${r.d==='verwerfen'?'VERWORFEN':'VERLEGT'}</div><p>Richtig entschieden.</p><div class="row"><button class="btn" id="nx">Nächster Klappentext</button></div>`);
-  $('nx').onclick=()=>{$('ov').classList.remove('on');show()};setTimeout(()=>{if($('nx')&&$('ov').classList.contains('on')){$('ov').classList.remove('on');show()}},1300)}
+  overlay(`<div class="stamp ok">${r.d==='verwerfen'?'VERWORFEN':'VERLEGT'}</div><p>Richtig entschieden.</p><div class="row"><button class="btn" id="nx">${Net.turn?'Zug beenden':'Nächster Klappentext'}</button></div>`);
+  $('nx').onclick=()=>{$('ov').classList.remove('on');show()};if(!Net.turn)setTimeout(()=>{if($('nx')&&$('ov').classList.contains('on')){$('ov').classList.remove('on');show()}},1300)}
+ else if(r.aussetzen){
+  overlay(`<div class="stamp no">RÜCKRUF</div><p>Die Entscheidung war falsch. Ihr müsst eine Gegendarstellung drucken. <b>Eure Presse ruht: In der nächsten Runde setzt ihr aus.</b></p><p><b>Abzug: −${r.abz} Punkt${r.abz>1?'e':''}</b>${r.fk?` (davon ${r.fk} für falsche Richtigstellung${r.fk>1?'en':''})`:''}</p>${r.warum?`<p><b>Richtig wäre:</b><br>${r.warum}</p>`:`<p class="small">Schaut im Archiv nach: „${esc(cur.titel||'')}“.</p>`}<div class="row"><button class="btn" id="nx">Zug beenden</button></div>`);
+  $('nx').onclick=()=>{$('ov').classList.remove('on');show()}}
  else{G.sperreBis=Date.now()+r.sperre*1000;
   overlay(`<div class="stamp no">RÜCKRUF</div><p>Die Entscheidung war falsch. Ihr müsst eine Gegendarstellung drucken. Eure Presse ruht <b id="lockleft">${r.sperre}</b> Sekunden.</p><p><b>Abzug: −${r.abz} Punkt${r.abz>1?'e':''}</b>${r.fk?` (davon ${r.fk} für falsche Richtigstellung${r.fk>1?'en':''})`:''}</p>${r.warum?`<p><b>Richtig wäre:</b><br>${r.warum}</p>`:`<p class="small">Schaut im Archiv nach: „${esc(cur.titel||'')}“.</p>`}`,true)}}
 function ende(){overlay(`<h2>Die Zeit ist um</h2><p>Euer Verlag <b>${esc(G.name)}</b> steht im ${S[G.stufe-1]} (Stufe ${G.stufe}) auf Platz <b>${G.rang}</b> der Bestsellerliste.</p><table class="k"><tr><td>Verlegt</td><td>${G.verlegt}</td></tr><tr><td>Verworfen</td><td>${G.verworfen}</td></tr><tr><td>Rückrufe</td><td>${G.fehler}</td></tr><tr><td>Falsche Richtigstellungen</td><td>${G.korr}</td></tr><tr><td>Erfolgreiche Filme</td><td>${G.filme||0}</td></tr><tr><td>Punkte</td><td><b>${G.punkte}</b></td></tr><tr><td>Trefferquote</td><td>${G.quote} %</td></tr></table>`)}
