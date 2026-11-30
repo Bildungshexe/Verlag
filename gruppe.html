@@ -104,7 +104,11 @@ function startScreen(){
    $('msg').textContent='Verbinde …';verbinde()}};
  draw()}
 function verbinde(){
- conn=Net.join(code,tok,{onOpen:()=>{$('conn').textContent='verbunden';send({t:'hello',name:G.name})},onClose:()=>{$('conn').textContent='Verbindung unterbrochen …'},onError:()=>{$('conn').textContent='keine Verbindung'},onMsg:handle});
+ conn=Net.join(code,tok,{onOpen:()=>{$('conn').textContent='verbunden';send({t:'hello',name:G.name})},onClose:()=>{$('conn').textContent='Verbindung unterbrochen …'},onError:e=>{const ty=e&&e.type||'';$('conn').textContent='keine Verbindung'+(ty?' ('+ty+')':'');
+  $('msg').textContent=ty==='peer-unavailable'?'Raum '+code+' nicht gefunden. Ist der Leitstand geöffnet, „Raum öffnen“ gedrückt und der Code richtig? Es wird weiter versucht …'
+   :ty==='lan'?'Der Spielserver der Lehrkraft antwortet nicht. Läuft das schwarze Fenster noch?'
+   :/network|server-error|socket-error|socket-closed|unavailable-id|ssl-unavailable|browser-incompatible/.test(ty)?'Der Vermittlungsdienst für das Spiel ist in diesem Netz nicht erreichbar (Meldung: '+ty+'). Tipp: Die Lehrkraft wählt auf der Startseite den Schulnetz- oder Einzelspieler-Modus.'
+   :'Keine Verbindung'+(ty?' (Meldung: '+ty+')':'')+'. Bitte Seite neu laden.'},onMsg:handle});
  setInterval(()=>send({t:'ping'}),3000);setInterval(tick,500)}
 function wartescreen(){overlay(`<h2>${esc(G.name)}</h2><p>Euer Verlag ist angemeldet. Die Lehrkraft startet gleich die Runde.</p><p class="small">Spieldauer: ${G.dauer} Minuten</p>`);$('ov').dataset.wait='1'}
 function filmSync(m){if(!m.film)return;
