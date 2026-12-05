@@ -1,6 +1,6 @@
 /* Verbindung Leitstand <-> Gruppen. PeerJS (Netzwerk) oder BroadcastChannel (nur dieselbe Browser-Sitzung, zum Testen: ?lokal=1) */
 window.Net=(function(){
- /* Ein-Geräte-Modus: Leitstand und Gruppen laufen als Rahmen in einzelgeraet.html, ganz ohne Internet */
+ /* Ein-Geräte-Modus: Leitstand und Gruppen laufen als Rahmen in Verlagsduell_Lehrkraft_EinRechner.html, ganz ohne Internet */
  const frame=/[?&]frame=1/.test(location.search)&&window.parent!==window;
  if(frame){const P=window.parent,solo=/[?&]solo=1/.test(location.search);
   return{frame:true,solo,turn:!solo,lokal:false,
